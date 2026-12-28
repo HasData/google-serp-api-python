@@ -1,9 +1,31 @@
 from requests import request, Response
 from typing import TypedDict, Optional
 
-import urllib.parse
-
 from .default_headers import default_headers
+
+
+def _to_query_value(value):
+    # The API accepts only lowercase true/false
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+
+    return value
+
+
+def _build_query(params):
+    query = []
+
+    for name, value in params.items():
+        if isinstance(value, (list, tuple, set)):
+            # Without [] the API rejects a list that has one item
+            key = name if name.endswith('[]') else f'{name}[]'
+            query.extend((key, _to_query_value(item)) for item in value)
+        else:
+            query.append((name, _to_query_value(value)))
+
+    query.append(('source', 'python_sdk'))
+
+    return query
 
 
 class GetSearchResultsParams(TypedDict, total=False):
@@ -28,7 +50,6 @@ class GetSearchResultsParams(TypedDict, total=False):
 
 
 class GoogleSerpApi:
-
     api_url = "https://api.hasdata.com/scrape/google/serp"
 
     def __init__(self, api_key: str):
@@ -39,12 +60,8 @@ class GoogleSerpApi:
         params: GetSearchResultsParams,
         **kwargs
     ) -> Response:
-        headers = {
-            "x-api-key": self.api_key
-        }
-        headers.update(default_headers)
-        params["source"] = "python_sdk"
-        url_params = urllib.parse.urlencode(params)
+        headers = {**default_headers, "x-api-key": self.api_key}
 
-        url = self.api_url + "/" + "?" + url_params
-        return request("GET", url, headers=headers, **kwargs)
+        kwargs.setdefault("timeout", 300)
+
+        return request("GET", self.api_url, params=_build_query(params), headers=headers, **kwargs)
