@@ -1,149 +1,108 @@
-# Hasdata Python Google SERP API SDK
+# Google SERP API for Python
 
-The Google SERP API provides real-time access to structured Google search results, offering no blocks or CAPTCHAs.
+Get Google search results as JSON with the [Google SERP API](https://hasdata.com/apis/google-serp-api?utm_source=github&utm_medium=syndication&utm_campaign=google-serp-api-python) from HasData: organic results, ads, AI Overview, People Also Ask, local results and more.
 
-## Table of Contents
+[Get an API key](https://app.hasdata.com/sign-up?utm_source=github&utm_medium=syndication&utm_campaign=google-serp-api-python) | [API documentation](https://docs.hasdata.com/apis/google-serp/serp?utm_source=github&utm_medium=syndication&utm_campaign=google-serp-api-python)
 
-1. [Installation](#installation)
-2. [Getting Started](#getting-started)
-   - [Obtaining HasData API Key](#obtaining-hasdata-api-key)
-   - [Basic Usage Example](#basic-usage-example)
-   - [Usage](#usage)
-4. [Request Headers](#request-headers)
-5. [Supported Parameters](#supported-parameters)
-6. [Advanced Features](#advanced-features)
-7. [Best Practices](#best-practices)
-8. [Troubleshooting](#troubleshooting)
-
-## Installation
-
-To use the Hasdata Python Google SERP API SDK, you can install it:
+## Install
 
 ```bash
 pip install google-serp-api
 ```
 
-## Getting Started
-
-### Obtaining HasData API Key
-Signup to HasData to [get your API key](https://app.hasdata.com/sign-up) and some free credits to get started.
-
-### Basic Usage Example
+## Quick start
 
 ```python
 from google_serp_api import GoogleSerpApi
 
-api_key = os.getenv('HASDATA_API_KEY', 'INSERT_YOUR_API_KEY_HERE')
+client = GoogleSerpApi("YOUR_API_KEY")
 
-client = GoogleSerpApi(api_key)
-try:
-    query = {
-        "q": "Coffee",
-        "location": "Austin,Texas,United States",
-        "domain": "google.com",
-        "gl": "us"
-    }
-    response = client.getSearchResults(query)
-    data = response.json()
-    print(data)
-except Exception as e:
-    print(f"Error occurred: {e}")
-
-```
-
-### Usage
-
-To make API requests using the SDK, follow these steps:
-
-1. Import the `GoogleSerpApi` class from the SDK:
-
-```python
-from google_serp_api import GoogleSerpApi
-```
-
-2. Replace `'INSERT_YOUR_API_KEY_HERE'` with your actual API key:
-
-```python
-api_key = 'YOUR_HASDATA_API_KEY'
-```
-
-3. Create an instance of the `GoogleSerpApi` class with your API key:
-
-```python
-client = GoogleSerpApi(api_key=api_key)
-```
-
-4. Specify the search parameters in a dictionary:
-
-```python
-params = {
-    "q": "Coffee",
+response = client.getSearchResults({
+    "q": "coffee",
     "location": "Austin,Texas,United States",
-    "domain": "google.com",
-    "gl": "us"
+    "gl": "us",
+})
+
+for result in response.json()["organicResults"]:
+    print(result["position"], result["title"], result["link"])
+```
+
+## Methods and parameters
+
+| Method | What it does |
+| --- | --- |
+| `getSearchResults(params)` | Searches Google and returns a `requests.Response` with the parsed results page |
+
+Parameters:
+
+| Parameter | What it does |
+| --- | --- |
+| `q` | Required. Search query |
+| `location` | Google canonical location, for example `Austin,Texas,United States` |
+| `gl`, `hl` | Two-letter country and language codes |
+| `lr` | List of result languages, for example `["lang_en"]` |
+| `domain` | Google domain, for example `google.com` |
+| `deviceType` | `desktop`, `mobile` or `tablet` |
+| `tbm` | Search type, for example images or news |
+| `tbs` | Advanced filters, such as the time range |
+| `start`, `num` | Result offset and number of results per page |
+
+All parameters are in the documentation: [Google SERP API](https://docs.hasdata.com/apis/google-serp/serp?utm_source=github&utm_medium=syndication&utm_campaign=google-serp-api-python).
+
+## Response
+
+Shortened:
+
+```json
+{
+  "requestMetadata": {"id": "ef3b4340-5292-412a-9f49-01d97ef3c7f3", "status": "ok"},
+  "searchInformation": {"totalResults": 209, "queryDisplayed": "coffee"},
+  "organicResults": [
+    {
+      "position": 1,
+      "title": "Coffee",
+      "link": "https://en.wikipedia.org/wiki/Coffee",
+      "source": "Wikipedia",
+      "snippet": "Coffee is a beverage brewed from roasted, ground coffee beans. Dark-colored and bitter,..."
+    },
+    {
+      "position": 2,
+      "title": "What is coffee? - NCA",
+      "link": "https://www.aboutcoffee.org/origins/what-is-coffee/",
+      "source": "About Coffee - National Coffee Association",
+      "snippet": "What is coffee made of? Learn about the coffee tree, its lifespan, how it produces coffee..."
+    }
+  ],
+  "relatedQuestions": [
+    {"question": "What did Ellie leave at Joel's grave?"},
+    {"question": "Which organ is most affected by coffee?"}
+  ]
 }
 ```
 
-5. Make the API request using the `getSearchResults` method and get the response:
+## Errors
+
+The client returns a `requests.Response` and does not raise on API errors, so check `status_code`:
+
+- **401**: the API key is wrong.
+- **422**: a parameter is missing or invalid. The `errors` list in the body names each field and the rule it broke.
+- **429**: too many requests at the same time for your plan. Wait for a running request to finish, then try again.
 
 ```python
-response = client.getSearchResults(params=params)
+response = client.getSearchResults({})
+
+if response.status_code != 200:
+    print(response.status_code, response.text)
 ```
 
-6. Access the response data as text:
+A request waits up to 300 seconds. To change that, pass `timeout=60` after the parameters.
 
-```python
-print(response.text)
-```
+## Free plan
 
-## Request Headers
+The free plan includes 1,000 credits every month, no credit card required. See [plans and pricing](https://hasdata.com/prices?utm_source=github&utm_medium=syndication&utm_campaign=google-serp-api-python).
 
-| Parameter     | Description |
-|---------------|-------------|
-| x-api-key | Your secret API key
+## License
 
-## Supported Parameters
+MIT
 
-The SDK supports various parameters that allow you to customize your requests. Here are the supported parameters:
-
-| Parameter | Default Value | Description | Example |
-|-----------|-------------|---------|---------|
-|q|-|**Required**. Specify the search term for which you want to scrape the SERP.|`q=Coffee`|
-|location|-|**Optional**. Google canonical location for the search.|`location=Austin,Texas,United States`|
-|domain|google.com|**Optional**. Google domain to use. Default is google.com.|`domain=google.com`|
-|gl|us|**Optional**. The two-letter country code for the country you want to limit the search to.|`gl=us`|
-
-For more details on each parameter, refer to the [Hasdata documentation](https://docs.hasdata.com/google-serp/serp).
-
-## Advanced Features
-
-The Hasdata Python Google SERP API SDK also supports advanced features to enhance your requests. These features include pagination and filtering options, allowing you to customize and refine your queries. The [documentation](https://docs.hasdata.com/google-serp/serp) provides additional information on advanced parameters.
-
-## Best Practices
-
-To ensure a smooth experience and optimal performance while using the Hasdata Python Google SERP API SDK, consider the following best practices:
-To ensure a smooth experience and optimal performance while using the Hasdata Python Google SERP API SDK, consider the following best practices:
-
-1. **Review API Documentation**: Familiarize yourself with the API documentation to understand all available parameters, response formats, and potential limitations. This will help you make effective API requests and interpret the responses accurately.
-
-2. **Use Rate Limiting**: Implement rate limiting in your code to avoid exceeding the API's rate limits. Abiding by rate limits ensures fair usage and prevents unnecessary disruptions to your API access.
-
-3. **Test with Sample Queries**: Before making extensive use of the API, perform test queries with sample data to understand the API's behavior and validate your implementation.
-
-4. **Monitor API Usage**: Regularly monitor your API usage and keep track of your credit balance. This allows you to manage your resources effectively and plan accordingly for your project's needs.
-
-5. **Keep Credentials Secure**: Safeguard your API key and other sensitive credentials. Avoid hardcoding them in your code or publicly sharing them. Use environment variables or secure configuration methods to store such information.
-
-By following these best practices, you can effectively utilize the Hasdata Python Google SERP API SDK and maximize the benefits of web scraping, SEO research, competitor analysis, and market research with accurate and valuable data.
-
-## Troubleshooting
-
-If you encounter issues while using the Hasdata Python Google SERP API SDK, consider the following troubleshooting steps:
-
-1. **Check your API Key**: Ensure that you have provided the correct API key in the request headers. Double-check for any typos or extra spaces in the API key.
-
-2. **Verify Request Parameters**: Review the parameters used in your API request and make sure that all required fields are provided and properly formatted. Incorrect parameters can lead to unexpected results or errors.
-
-3. **Inspect API Response**: Examine the API response for any error messages or status codes. The response may provide valuable insights into the issue, such as invalid queries or authentication problems.
-
-4. **Monitor Credit and Rate Limits**: Ensure that you are not exceeding your plan's credit limits or rate limits. Regularly monitor your API usage and consider implementing rate-limiting logic to avoid hitting the rate limits.
+HasData is an independent service and is not affiliated with, endorsed by, or sponsored by Google LLC. Google is a trademark of its respective owner.
